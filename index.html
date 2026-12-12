@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0c1a">
+<meta name="description" content="Espalls Arena — TON Mini App">
+<title>Espalls Arena</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root {
+  --bg: #07091a;
+  --card: #12162b;
+  --line: #2c3358;
+  --blue: #1a9fff;
+  --purple: #8b6cff;
+  --green: #2ee59d;
+  --text: #f0f2ff;
+  --muted: #8b93b8;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body {
+  background: #07091a;
+  background-image: radial-gradient(ellipse 120% 80% at 50% -30%, #3a2478 0%, transparent 55%),
+                    radial-gradient(ellipse 80% 50% at 80% 100%, #1a0a40 0%, transparent 50%);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  overflow-x: hidden;
+  padding-bottom: calc(78px + env(safe-area-inset-bottom));
+  -webkit-font-smoothing: antialiased;
+}
+.app { max-width: 430px; margin: 0 auto; min-height: 100%; position: relative; }
+
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 14px 8px;
+  position: sticky; top: 0; z-index: 50;
+  background: linear-gradient(180deg, #07091add 60%, transparent);
+  backdrop-filter: blur(14px);
+}
+.header-left { display: flex; align-items: center; gap: 10px; }
+.icon-btn {
+  width: 34px; height: 34px; border-radius: 11px;
+  background: rgba(22,27,51,.9); border: 1px solid var(--line);
+  display: grid; place-items: center; color: #fff; font-size: 16px; cursor: pointer;
+}
+.title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 5px; letter-spacing: -.2px; }
+.verified {
+  display: inline-flex; width: 15px; height: 15px; border-radius: 50%;
+  background: #1a9fff; color: #fff; font-size: 10px; align-items: center; justify-content: center;
+}
+.subtitle { font-size: 10px; color: var(--muted); margin-top: 1px; letter-spacing: .3px; }
+.header-right { display: flex; gap: 6px; }
+
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  margin: 4px 12px 10px; padding: 9px 12px;
+  background: linear-gradient(145deg, #161b34, #0f1328);
+  border: 1px solid var(--line); border-radius: 14px;
+}
+.pot-label { font-size: 11px; color: var(--muted); }
+.pot-value {
+  font-size: 17px; font-weight: 800; color: #3bb0ff;
+  display: flex; align-items: center; gap: 4px; margin-top: 1px;
+}
+.pot-value .diamond { color: #5cc8ff; font-size: 14px; }
+.live-badge {
+  display: flex; align-items: center; gap: 5px;
+  background: rgba(13,42,34,.85); color: var(--green);
+  font-size: 11px; font-weight: 700;
+  padding: 5px 10px; border-radius: 18px; border: 1px solid #1a4a3a;
+}
+.live-dot {
+  width: 6px; height: 6px; background: var(--green); border-radius: 50%;
+  box-shadow: 0 0 7px var(--green); animation: pulse 1.5s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.35;transform:scale(.85)} }
+.timer-box {
+  display: flex; align-items: center; gap: 4px;
+  background: #151a32; padding: 5px 10px; border-radius: 11px;
+  font-size: 12px; font-weight: 700; color: #d0d6f0;
+}
+
+.arena-wrap {
+  margin: 0 12px; position: relative;
+  border-radius: 22px; overflow: hidden;
+  border: 1.5px solid #3d4678;
+  box-shadow: 0 0 50px #7b4dff28, inset 0 0 80px #00000055;
+  background: #0c1020;
+  aspect-ratio: 1 / 1.02;
+}
+#field { width: 100%; height: 100%; display: block; }
+.round-badge {
+  position: absolute; top: 10px; right: 10px;
+  background: rgba(20,24,48,.92); border: 1px solid #4a5280;
+  color: #c8ceef; font-size: 11px; font-weight: 700;
+  padding: 4px 10px; border-radius: 10px; z-index: 5;
+  letter-spacing: .5px;
+}
+.orb {
+  position: absolute; width: 46px; height: 46px; border-radius: 50%;
+  left: 50%; top: 50%; transform: translate(-50%,-50%);
+  background: radial-gradient(circle at 32% 28%, #fff 0 7%, #b8f4ff 12%, #1a9fff 38%, #04103a 76%);
+  border: 2px solid #d2f8ff;
+  box-shadow: 0 0 14px 5px #1a9fff, 0 0 36px 12px #1a9fff50, 0 0 60px 20px #1a9fff22;
+  pointer-events: none; z-index: 4;
+  will-change: left, top;
+}
+.orb::before {
+  content: ""; position: absolute; inset: -10px; border-radius: 50%;
+  background: radial-gradient(circle, #1a9fff44 0%, transparent 70%);
+  animation: orbGlow 2s ease-in-out infinite;
+}
+@keyframes orbGlow { 0%,100%{opacity:.6;transform:scale(1)} 50%{opacity:1;transform:scale(1.15)} }
+.orb::after {
+  content: ""; position: absolute; inset: 8px; border-radius: 50%;
+  border: 1.5px solid #c8f4ff77;
+}
+.orb-core {
+  position: absolute; inset: 13px; border-radius: 50%;
+  background: conic-gradient(from 0deg, #1a9fff, #8b6cff, #1a9fff);
+  animation: spin 2.8s linear infinite; opacity: .65;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.stats-row { display: flex; gap: 7px; margin: 10px 12px 0; }
+.stat-chip {
+  flex: 1; background: linear-gradient(145deg,#161b34,#0f1328);
+  border: 1px solid var(--line); border-radius: 13px;
+  padding: 9px 6px; text-align: center; font-size: 10px; color: var(--muted);
+  line-height: 1.25;
+}
+.stat-chip b { display: block; font-size: 13px; color: #3bb0ff; margin-top: 2px; font-weight: 800; }
+.stat-chip.balance b { color: #d0d6ff; }
+
+.controls {
+  margin: 10px 12px; display: grid;
+  grid-template-columns: 1.1fr .5fr .5fr .5fr 1.35fr;
+  gap: 6px;
+}
+.controls input, .controls button {
+  height: 46px; border-radius: 13px; border: 1px solid #3a4270;
+  background: #0c1124; color: #fff; font-size: 13px; font-weight: 700;
+}
+.controls input { padding: 0 8px; min-width: 0; text-align: center; }
+.controls button { cursor: pointer; transition: transform .1s; }
+.controls button:active { transform: scale(.95); }
+.btn-join {
+  background: linear-gradient(135deg, #1a9fff 0%, #4d7aff 100%) !important;
+  border: none !important;
+  box-shadow: 0 4px 18px #1a9fff50;
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  font-size: 12.5px !important; letter-spacing: -.2px;
+}
+.btn-join:disabled { opacity: .4; box-shadow: none; }
+
+.info-bar {
+  margin: 8px 12px; padding: 11px 12px;
+  background: linear-gradient(145deg,#161b34,#0f1328);
+  border: 1px solid var(--line); border-radius: 14px;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 11px; color: var(--muted); gap: 6px; flex-wrap: wrap;
+}
+.info-bar b { color: #fff; font-weight: 700; }
+.info-bar .prize { color: #ffd24a; }
+.info-bar .bonus { color: #6bffb0; }
+
+.notice { text-align: center; font-size: 10px; color: #5a6288; margin: 8px 14px 4px; letter-spacing: .2px; }
+
+.bottom-nav {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  max-width: 430px; margin: 0 auto;
+  background: linear-gradient(180deg, rgba(10,12,28,.92), rgba(7,9,22,.97));
+  backdrop-filter: blur(18px);
+  border-top: 1px solid #252b4a;
+  display: flex; justify-content: space-around;
+  padding: 7px 2px calc(8px + env(safe-area-inset-bottom));
+  z-index: 100;
+}
+.nav-item {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  color: #5e668c; font-size: 9.5px; font-weight: 600;
+  padding: 5px 8px; border-radius: 12px; cursor: pointer;
+  transition: .18s; text-decoration: none; min-width: 56px;
+}
+.nav-item .ico { font-size: 18px; line-height: 1.2; }
+.nav-item.active {
+  color: #d4c4ff;
+  background: linear-gradient(160deg, #2e2268cc, #1a1448ee);
+  box-shadow: 0 0 18px #7b5cff30;
+}
+
+.toast {
+  position: fixed; top: 64px; left: 50%; transform: translateX(-50%) translateY(-12px);
+  background: #1a1f38; border: 1px solid #4a5280;
+  color: #fff; padding: 9px 16px; border-radius: 12px;
+  font-size: 12.5px; font-weight: 600; z-index: 200;
+  opacity: 0; pointer-events: none; transition: .25s;
+  box-shadow: 0 8px 28px #0009; white-space: nowrap; max-width: 88%;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.winner-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.72);
+  display: none; align-items: center; justify-content: center;
+  z-index: 150; backdrop-filter: blur(8px);
+}
+.winner-card {
+  background: linear-gradient(165deg, #1e2550, #12162b);
+  border: 1px solid #5a64a0; border-radius: 22px;
+  padding: 26px 28px; text-align: center; width: 280px;
+  box-shadow: 0 24px 64px #000a;
+  animation: popIn .35s cubic-bezier(.2,1.1,.3,1);
+}
+@keyframes popIn { from { transform: scale(.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.winner-card .avatar { font-size: 48px; margin-bottom: 6px; }
+.winner-card h2 { font-size: 19px; margin-bottom: 4px; }
+.winner-card p { color: var(--muted); font-size: 13px; }
+.winner-card .amount { color: #3bb0ff; font-size: 24px; font-weight: 800; margin: 10px 0 14px; }
+.winner-card .btn {
+  width: 100%; height: 44px; border: none; border-radius: 12px;
+  background: linear-gradient(135deg, #1a9fff, #4d7aff);
+  color: #fff; font-weight: 700; font-size: 14px; cursor: pointer;
+}
+
+.page { display: none; padding: 8px 12px 16px; }
+.page.active { display: block; }
+.page-title { font-size: 19px; font-weight: 800; margin-bottom: 12px; letter-spacing: -.3px; }
+
+.card {
+  background: linear-gradient(145deg, #161b34, #0f1328);
+  border: 1px solid var(--line); border-radius: 16px;
+  padding: 14px; margin-bottom: 10px;
+}
+.card h3 { font-size: 12px; color: var(--muted); margin-bottom: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+.balance-big { font-size: 26px; font-weight: 800; color: #3bb0ff; }
+.row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 9px 0; border-bottom: 1px solid #1a1f38; font-size: 13px;
+}
+.row:last-child { border-bottom: none; }
+.btn {
+  width: 100%; height: 46px; border: none; border-radius: 13px;
+  font-size: 14px; font-weight: 700; color: #fff; cursor: pointer;
+  background: linear-gradient(135deg, #1a9fff, #4d7aff);
+  margin-top: 8px;
+}
+.btn.secondary { background: #151a32; border: 1px solid #3a4270; }
+
+.history-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 9px 0; border-bottom: 1px solid #1a1f38; font-size: 12.5px;
+}
+.badge {
+  display: inline-block; padding: 2px 8px; border-radius: 7px;
+  font-size: 10.5px; font-weight: 700;
+}
+.badge.win { background: #0d2a22; color: var(--green); }
+.badge.lose { background: #2a1218; color: #ff6b8a; }
+.badge.live { background: #0d2a22; color: var(--green); }
+
+.profile-avatar {
+  width: 68px; height: 68px; border-radius: 50%;
+  background: linear-gradient(135deg, #1a9fff, #8b6cff);
+  display: grid; place-items: center; font-size: 32px;
+  margin: 0 auto 10px; border: 3px solid #3a4270;
+  box-shadow: 0 0 24px #1a9fff33;
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="toast" id="toast"></div>
+
+  <div class="winner-overlay" id="winnerOverlay">
+    <div class="winner-card">
+      <div class="avatar" id="winAvatar">🦊</div>
+      <h2 id="winName">Winner</h2>
+      <p>won this round</p>
+      <div class="amount" id="winAmount">0.00 TON</div>
+      <button class="btn" onclick="closeWinner()">Continue</button>
+    </div>
+  </div>
+
+  <header class="header">
+    <div class="header-left">
+      <div class="icon-btn" id="btnBack">←</div>
+      <div>
+        <div class="title">Espalls Arena <span class="verified">✓</span></div>
+        <div class="subtitle">mini app</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="icon-btn">⋮</div>
+      <div class="icon-btn" id="btnClose">✕</div>
+    </div>
+  </header>
+
+  <div class="page active" id="page-arena">
+    <div class="topbar">
+      <div>
+        <div class="pot-label">Total Pot</div>
+        <div class="pot-value"><span class="diamond">◆</span> <span id="pot">0.00</span> TON</div>
+      </div>
+      <div class="live-badge"><span class="live-dot"></span> Live</div>
+      <div class="timer-box">⏱ <span id="timer">--:--</span></div>
+    </div>
+
+    <div class="arena-wrap">
+      <canvas id="field"></canvas>
+      <div class="orb" id="orb"><div class="orb-core"></div></div>
+      <div class="round-badge" id="rb">R1</div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-chip">👥 <b id="pc">0</b> Players</div>
+      <div class="stat-chip">◆ <b id="sp">0.00</b> TON</div>
+      <div class="stat-chip balance">▣ Your Balance<br><b id="bal">125.40</b> TON</div>
+    </div>
+
+    <div class="controls">
+      <input type="number" id="amount" value="2.00" min="0.1" step="0.1">
+      <button id="half">1/2</button>
+      <button id="dbl">×2</button>
+      <button id="max">Max</button>
+      <button class="btn-join" id="join">🚀 Join R1</button>
+    </div>
+
+    <div class="info-bar">
+      <span>🏆 Round: <b id="ri">1</b></span>
+      <span>🎁 Prize: <b class="prize" id="prize">0.00 TON</b></span>
+      <span>⭐ Bonus: <b class="bonus" id="bonus">+5.00 TON</b></span>
+    </div>
+    <p class="notice">DEMO · No real TON is transferred · local simulation</p>
+  </div>
+
+  <div class="page" id="page-tournament">
+    <div class="page-title">🏆 Tournament</div>
+    <div class="card">
+      <h3>Active Tournaments</h3>
+      <div class="row"><span>Weekly Arena Cup</span><span class="badge live">Live</span></div>
+      <div class="row"><span>Prize Pool</span><b>1,250 TON</b></div>
+      <div class="row"><span>Players</span><b>384</b></div>
+      <div class="row"><span>Ends in</span><b>2d 14h</b></div>
+      <button class="btn" onclick="toast('Joined tournament (demo)')">Join Tournament</button>
+    </div>
+    <div class="card">
+      <h3>Upcoming</h3>
+      <div class="row"><span>Night Flash Cup</span><span style="color:var(--muted)">Starts in 6h</span></div>
+      <div class="row"><span>Weekend Masters</span><span style="color:var(--muted)">Sat 18:00</span></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-wallet">
+    <div class="page-title">▣ Wallet</div>
+    <div class="card" style="text-align:center;padding:20px">
+      <h3>Available Balance</h3>
+      <div class="balance-big" id="wBal">125.40 TON</div>
+      <p style="color:var(--muted);font-size:11px;margin-top:6px">Demo balance · localStorage</p>
+    </div>
+    <div class="card">
+      <div class="row">
+        <span>Deposit</span>
+        <button class="btn secondary" style="width:auto;height:34px;padding:0 14px;margin:0;font-size:12px" onclick="demoDeposit()">+ 50 TON</button>
+      </div>
+      <div class="row">
+        <span>Withdraw</span>
+        <button class="btn secondary" style="width:auto;height:34px;padding:0 14px;margin:0;font-size:12px" onclick="demoWithdraw()">Request</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Recent Activity</h3>
+      <div id="txList"></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-bonus">
+    <div class="page-title">🎁 Bonus</div>
+    <div class="card">
+      <h3>Daily Bonus</h3>
+      <div class="row"><span>Status</span><b id="dailyStatus">Available</b></div>
+      <div class="row"><span>Reward</span><b style="color:#6bffb0">+2.50 TON</b></div>
+      <button class="btn" id="claimDaily">Claim Daily Bonus</button>
+    </div>
+    <div class="card">
+      <h3>Referral</h3>
+      <div class="row"><span>Your Code</span><b>ESP-FOX42</b></div>
+      <div class="row"><span>Friends invited</span><b>0</b></div>
+      <button class="btn secondary" onclick="navigator.clipboard?.writeText('https://t.me/EspallsArenaBot?start=ESP-FOX42');toast('Invite link copied')">Copy Invite Link</button>
+    </div>
+    <div class="card">
+      <h3>Active Bonuses</h3>
+      <div class="row"><span>Arena Boost</span><span class="badge win">+5.00 TON</span></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-profile">
+    <div class="page-title">● Profile</div>
+    <div class="card" style="text-align:center;padding:18px">
+      <div class="profile-avatar">🦊</div>
+      <div style="font-size:17px;font-weight:800">YOU</div>
+      <div style="color:var(--muted);font-size:12px;margin-top:3px">@demo_player</div>
+    </div>
+    <div class="card">
+      <div class="row"><span>Total Rounds</span><b id="pRounds">0</b></div>
+      <div class="row"><span>Wins</span><b id="pWins" style="color:var(--green)">0</b></div>
+      <div class="row"><span>Win Rate</span><b id="pRate">0%</b></div>
+      <div class="row"><span>Biggest Win</span><b id="pBest">0.00 TON</b></div>
+    </div>
+    <div class="card">
+      <h3>Round History</h3>
+      <div id="historyList"><p style="color:var(--muted);font-size:12px">No rounds yet</p></div>
+    </div>
+    <a href="admin.html" class="btn secondary" style="display:block;text-align:center;text-decoration:none;line-height:46px;margin-top:4px">⚙ Open Admin Panel</a>
+  </div>
+
+  <nav class="bottom-nav">
+    <a class="nav-item active" data-page="arena"><span class="ico">🎮</span>Arena</a>
+    <a class="nav-item" data-page="tournament"><span class="ico">🏆</span>Tournament</a>
+    <a class="nav-item" data-page="wallet"><span class="ico">▣</span>Wallet</a>
+    <a class="nav-item" data-page="bonus"><span class="ico">🎁</span>Bonus</a>
+    <a class="nav-item" data-page="profile"><span class="ico">●</span>Profile</a>
+  </nav>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const botPool = [
+  {name:'Pinky',   avatar:'🩷', color:'#ff2d9b'},
+  {name:'KingLeo', avatar:'🦁', color:'#ff9f1a'},
+  {name:'Shadow',  avatar:'👤', color:'#9b59ff'},
+  {name:'Deadshot',avatar:'🎯', color:'#ff2d55'},
+  {name:'Ninja',   avatar:'🥷', color:'#2ecc71'},
+  {name:'Viper',   avatar:'🐍', color:'#00d2a0'},
+  {name:'Ghost',   avatar:'👻', color:'#a8b4ff'},
+  {name:'Rocket',  avatar:'🚀', color:'#3498ff'},
+  {name:'Phoenix', avatar:'🔥', color:'#ff6b35'},
+  {name:'Nova',    avatar:'✨', color:'#f1c40f'}
+];
+
+let s = JSON.parse(localStorage.getItem('espalls_demo') || 'null') || {
+  round: 1, balance: 125.4, players: [], deadline: null,
+  history: [], wins: 0, roundsPlayed: 0, bestWin: 0, txs: []
+};
+let my = 'you';
+let settings = JSON.parse(localStorage.getItem('espalls_admin') || '{}');
+let orbAngle = 0;
+
+function total() { return s.players.reduce((a, p) => a + p.bet, 0); }
+function save() { localStorage.setItem('espalls_demo', JSON.stringify(s)); }
+
+function toast(t) {
+  const el = $('toast');
+  el.textContent = t;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2300);
+}
+
+function draw() {
+  const c = $('field');
+  const r = c.getBoundingClientRect();
+  if (r.width < 10) return;
+  const d = Math.min(window.devicePixelRatio || 1, 2.5);
+  c.width = r.width * d;
+  c.height = r.height * d;
+  const ctx = c.getContext('2d');
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  const w = r.width, h = r.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const cx = w / 2, cy = h / 2;
+  const radius = Math.min(w, h) * 0.46;
+
+  if (!s.players.length) {
+    const colors = ['#c23bff','#ff4f8b','#ff9a1a','#ffe14a','#3dff8a','#1ad6ff','#4d6fff','#a84dff'];
+    let start = -Math.PI / 2;
+    const slice = (Math.PI * 2) / colors.length;
+    colors.forEach(col => {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, radius, start, start + slice);
+      ctx.closePath();
+      ctx.fillStyle = col + '28';
+      ctx.fill();
+      start += slice;
+    });
+    ctx.fillStyle = '#9aa3c8';
+    ctx.textAlign = 'center';
+    ctx.font = '14px system-ui';
+    ctx.fillText('Waiting for players…', cx, cy);
+    return;
+  }
+
+  const sum = total();
+  let start = -Math.PI / 2;
+
+  s.players.forEach(p => {
+    const end = start + (p.bet / sum) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, radius, start, end);
+    ctx.closePath();
+    ctx.fillStyle = p.color;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    start = end;
+  });
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius * 0.18, 0, Math.PI * 2);
+  ctx.fillStyle = '#0c1020';
+  ctx.fill();
+
+  start = -Math.PI / 2;
+  s.players.forEach(p => {
+    const slice = (p.bet / sum) * Math.PI * 2;
+    const mid = start + slice / 2;
+    const dist = radius * 0.58;
+    const ax = cx + Math.cos(mid) * dist;
+    const ay = cy + Math.sin(mid) * dist;
+    const rad = Math.max(24, Math.min(42, Math.sqrt(p.bet / sum) * 95));
+
+    ctx.beginPath();
+    ctx.arc(ax, ay, rad + 5, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(ax, ay, rad, 0, Math.PI * 2);
+    ctx.fillStyle = '#0a1027';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    ctx.font = (rad * 0.88) + 'px system-ui';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fff';
+    ctx.fillText(p.avatar, ax, ay + 1);
+
+    const label = p.bet.toFixed(2) + ' TON';
+    ctx.font = 'bold 11px system-ui';
+    const tw = ctx.measureText(label).width + 14;
+    const ly = ay + rad + 5;
+    ctx.beginPath();
+    ctx.roundRect(ax - tw / 2, ly, tw, 20, 10);
+    ctx.fillStyle = 'rgba(12,8,30,0.88)';
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, ax, ly + 10);
+
+    start += slice;
+  });
+}
+
+function render() {
+  settings = JSON.parse(localStorage.getItem('espalls_admin') || '{}');
+  const t = total();
+  const bonus = Number(settings.bonus ?? 5);
+  $('pot').textContent = t.toFixed(2);
+  $('sp').textContent = t.toFixed(2);
+  $('pc').textContent = s.players.length;
+  $('bal').textContent = s.balance.toFixed(2);
+  $('wBal').textContent = s.balance.toFixed(2) + ' TON';
+  $('rb').textContent = 'R' + s.round;
+  $('ri').textContent = s.round;
+  $('prize').textContent = (t + bonus).toFixed(2) + ' TON';
+  $('bonus').textContent = '+' + bonus.toFixed(2) + ' TON';
+  $('join').textContent = '🚀 Join R' + s.round;
+  draw();
+  save();
+  updateProfile();
+}
+
+function bet() {
+  const a = Number($('amount').value);
+  if (!Number.isFinite(a) || a <= 0) return toast('Enter a valid bet');
+  if (settings.gameEnabled === false) return toast('Arena is paused by admin');
+  if (s.deadline && Date.now() >= s.deadline) return toast('Betting is closed');
+  if (a > s.balance) return toast('Insufficient demo balance');
+
+  s.balance -= a;
+  let p = s.players.find(p => p.id === my);
+  if (p) p.bet += a;
+  else s.players.push({ id: my, name: 'YOU', avatar: '🦊', bet: a, color: '#1a9fff' });
+
+  if (s.players.length >= 2 && !s.deadline) s.deadline = Date.now() + 20000;
+  render();
+  toast('Bet +' + a.toFixed(2) + ' TON');
+  maybeSpawnBots();
+}
+
+function finish() {
+  const pot = total();
+  if (pot <= 0 || s.players.length < 1) {
+    s.players = []; s.deadline = null; render(); return;
+  }
+  let roll = Math.random() * pot, acc = 0, w = s.players[s.players.length - 1];
+  for (const p of s.players) {
+    acc += p.bet;
+    if (roll <= acc) { w = p; break; }
+  }
+
+  const taxRate = Number(settings.tax ?? 5);
+  const taxFree = Number(settings.taxFreeThreshold ?? 100);
+  const tax = pot >= taxFree ? 0 : pot * taxRate / 100;
+  const winAmount = pot - tax + Number(settings.bonus ?? 5);
+
+  s.roundsPlayed++;
+  if (w.id === my) {
+    s.balance += winAmount;
+    s.wins++;
+    if (winAmount > s.bestWin) s.bestWin = winAmount;
+    s.txs.unshift({ type: 'win', amount: winAmount, time: Date.now() });
+  }
+
+  s.history.unshift({
+    round: s.round, winner: w.name, avatar: w.avatar,
+    pot, youWon: w.id === my, amount: w.id === my ? winAmount : 0
+  });
+  if (s.history.length > 30) s.history.pop();
+
+  $('winAvatar').textContent = w.avatar;
+  $('winName').textContent = w.name;
+  $('winAmount').textContent = winAmount.toFixed(2) + ' TON';
+  $('winnerOverlay').style.display = 'flex';
+
+  s.players = [];
+  s.deadline = null;
+  s.round++;
+  render();
+}
+
+function closeWinner() {
+  $('winnerOverlay').style.display = 'none';
+  setTimeout(maybeSpawnBots, 1400);
+}
+
+function tick() {
+  if (s.deadline) {
+    const left = Math.max(0, Math.ceil((s.deadline - Date.now()) / 1000));
+    $('timer').textContent = left ? '00:' + String(left).padStart(2, '0') : 'DRAW';
+    $('join').disabled = !left;
+    if (!left) {
+      if (s.players.length >= 2) finish();
+      else { s.deadline = null; render(); }
+    }
+  } else {
+    $('timer').textContent = s.players.length ? 'WAIT' : '--:--';
+    $('join').disabled = false;
+  }
+}
+
+function animateOrb() {
+  orbAngle += 0.038;
+  $('orb').style.left = (50 + Math.cos(orbAngle) * 24) + '%';
+  $('orb').style.top  = (50 + Math.sin(orbAngle * 1.22) * 22) + '%';
+  requestAnimationFrame(animateOrb);
+}
+
+function maybeSpawnBots() {
+  if (settings.gameEnabled === false) return;
+  if (s.players.length >= 6) return;
+  if (s.deadline && Date.now() >= s.deadline - 2500) return;
+  const need = s.players.length < 2 ? 2 + Math.floor(Math.random() * 3) : 0;
+  for (let i = 0; i < need; i++) {
+    setTimeout(spawnOneBot, 500 + i * 850 + Math.random() * 700);
+  }
+}
+
+function spawnOneBot() {
+  if (s.players.length >= 6) return;
+  if (s.deadline && Date.now() >= s.deadline - 1800) return;
+  const used = new Set(s.players.map(p => p.name));
+  const pool = botPool.filter(b => !used.has(b.name));
+  if (!pool.length) return;
+  const b = pool[Math.floor(Math.random() * pool.length)];
+  const betAmt = +(1.5 + Math.random() * 11).toFixed(2);
+  s.players.push({ id: 'bot_' + b.name, name: b.name, avatar: b.avatar, bet: betAmt, color: b.color });
+  if (s.players.length >= 2 && !s.deadline) s.deadline = Date.now() + 20000;
+  render();
+  toast(b.name + ' joined · ' + betAmt.toFixed(2) + ' TON');
+}
+
+setInterval(() => {
+  if (document.hidden) return;
+  if (s.players.length > 0 && s.players.length < 5 && Math.random() > 0.58) spawnOneBot();
+}, 4800);
+
+$('join').onclick = bet;
+$('half').onclick = () => { $('amount').value = Math.max(0.1, Number($('amount').value) / 2).toFixed(2); };
+$('dbl').onclick  = () => { $('amount').value = (Number($('amount').value) * 2).toFixed(2); };
+$('max').onclick  = () => { $('amount').value = s.balance.toFixed(2); };
+
+document.querySelectorAll('.nav-item').forEach(el => {
+  el.onclick = e => {
+    e.preventDefault();
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    $('page-' + el.dataset.page).classList.add('active');
+  };
+});
+
+function updateProfile() {
+  $('pRounds').textContent = s.roundsPlayed;
+  $('pWins').textContent = s.wins;
+  $('pRate').textContent = s.roundsPlayed ? Math.round(s.wins / s.roundsPlayed * 100) + '%' : '0%';
+  $('pBest').textContent = s.bestWin.toFixed(2) + ' TON';
+
+  const hl = $('historyList');
+  hl.innerHTML = !s.history.length
+    ? '<p style="color:var(--muted);font-size:12px">No rounds yet</p>'
+    : s.history.slice(0, 12).map(h => `
+      <div class="history-item">
+        <span>${h.avatar} R${h.round} · ${h.winner}</span>
+        <span class="badge ${h.youWon ? 'win' : 'lose'}">${h.youWon ? '+' + h.amount.toFixed(2) : '—'} TON</span>
+      </div>`).join('');
+
+  const tx = $('txList');
+  tx.innerHTML = !(s.txs && s.txs.length)
+    ? '<p style="color:var(--muted);font-size:12px">No transactions</p>'
+    : s.txs.slice(0, 8).map(t => `
+      <div class="history-item">
+        <span>${t.type === 'win' ? '🏆 Win' : t.type === 'deposit' ? '⬇️ Deposit' : '⬆️ Withdraw'}</span>
+        <b style="color:${t.type !== 'withdraw' ? '#2ee59d' : '#ff6b8a'}">${t.type === 'withdraw' ? '-' : '+'}${t.amount.toFixed(2)} TON</b>
+      </div>`).join('');
+}
+
+function demoDeposit() {
+  s.balance += 50;
+  s.txs.unshift({ type: 'deposit', amount: 50, time: Date.now() });
+  render(); toast('+50 TON demo deposit');
+}
+function demoWithdraw() {
+  if (s.balance < 1) return toast('Not enough balance');
+  const amt = Math.min(20, +(s.balance * 0.3).toFixed(2));
+  s.balance -= amt;
+  s.txs.unshift({ type: 'withdraw', amount: amt, time: Date.now() });
+  render(); toast('Withdraw request (demo): ' + amt.toFixed(2) + ' TON');
+}
+
+$('claimDaily').onclick = () => {
+  if (localStorage.getItem('espalls_daily') === new Date().toDateString()) {
+    return toast('Already claimed today');
+  }
+  s.balance += 2.5;
+  localStorage.setItem('espalls_daily', new Date().toDateString());
+  $('dailyStatus').textContent = 'Claimed';
+  s.txs.unshift({ type: 'deposit', amount: 2.5, time: Date.now() });
+  render(); toast('+2.50 TON daily bonus!');
+};
+
+$('btnBack').onclick = () => { try { Telegram.WebApp.close(); } catch(e) {} };
+$('btnClose').onclick = () => { try { Telegram.WebApp.close(); } catch(e) {} };
+
+try {
+  if (window.Telegram?.WebApp) {
+    const tg = Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+    tg.setHeaderColor('#07091a');
+    tg.setBackgroundColor('#07091a');
+    tg.enableClosingConfirmation?.();
+  }
+} catch(e) {}
+
+render();
+tick();
+setInterval(tick, 250);
+animateOrb();
+addEventListener('resize', draw);
+setTimeout(maybeSpawnBots, 1100);
+</script>
+</body>
+</html>
