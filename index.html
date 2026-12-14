@@ -320,93 +320,85 @@ function draw(){
   const d=Math.min(devicePixelRatio||1,2.5);c.width=r.width*d;c.height=r.height*d;
   const ctx=c.getContext('2d');ctx.setTransform(d,0,0,d,0,0);
   const w=r.width,h=r.height,cx=w/2,cy=h/2;
+  // background
   ctx.fillStyle='#0c0e18';ctx.fillRect(0,0,w,h);
 
   if(!S.players.length){
-    ctx.fillStyle='#12151f';ctx.fillRect(0,0,w,h);
-    ctx.strokeStyle='#2a3148';ctx.lineWidth=2;ctx.strokeRect(8,8,w-16,h-16);
+    ctx.strokeStyle='#2a3148';ctx.lineWidth=2;ctx.strokeRect(10,10,w-20,h-20);
     return;
   }
 
+  // radius large enough to cover entire SQUARE (half diagonal)
+  const R=Math.hypot(w/2,h/2)+2;
   const sum=total();
-  // Build angles for each player (full 2pi)
   let ang=-Math.PI/2;
-  const slices=[];
+
   S.players.forEach((p,idx)=>{
     const slice=(p.bet/sum)*Math.PI*2;
-    slices.push({p,idx,a0:ang,a1:ang+slice,mid:ang+slice/2});
+    const mid=ang+slice/2;
+
+    // segment
+    ctx.beginPath();
+    ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,R,ang,ang+slice);
+    ctx.closePath();
+    const g=ctx.createRadialGradient(cx,cy,0,cx,cy,R);
+    g.addColorStop(0, shade(p.c,30));
+    g.addColorStop(1,p.c);
+    ctx.fillStyle=g;
+    ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.28)';
+    ctx.lineWidth=2.5;
+    ctx.stroke();
+
+    // avatar shape inside segment (closer to center so always visible in square)
+    const dist=Math.min(w,h)*0.28;
+    const ax=cx+Math.cos(mid)*dist;
+    const ay=cy+Math.sin(mid)*dist;
+    const rad=Math.max(22,Math.min(42,Math.sqrt(p.bet/sum)*95));
+    const shape=p.shape||SHAPES[idx%SHAPES.length];
+
+    ctx.shadowColor=p.c;ctx.shadowBlur=16;
+    drawShape(ctx,shape,ax,ay,rad+3,'rgba(0,0,0,.4)',null);
+    ctx.shadowBlur=0;
+    drawShape(ctx,shape,ax,ay,rad,'#0c0e18','rgba(255,255,255,.65)');
+    ctx.font=(rad*0.88)+'px system-ui';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle='#fff';
+    ctx.fillText(p.a,ax,ay+1);
+
+    // stake chip under shape
+    const label=Number(p.bet).toFixed(1);
+    ctx.font='bold 11px system-ui';
+    const tw=ctx.measureText(label).width+14;
+    const ly=ay+rad+8;
+    ctx.fillStyle='rgba(8,10,18,.9)';
+    if(ctx.roundRect){ctx.beginPath();ctx.roundRect(ax-tw/2,ly,tw,18,9);ctx.fill();}
+    else {ctx.fillRect(ax-tw/2,ly,tw,18)}
+    ctx.fillStyle='#e2e8f0';ctx.fillText(label,ax,ly+10);
+
     ang+=slice;
   });
 
-  // For each slice, fill polygon: center + edge points along arc projected to SQUARE bounds
-  function rayToSquare(angle){
-    // ray from center; hit square boundary
-    const dx=Math.cos(angle), dy=Math.sin(angle);
-    let t=Infinity;
-    if(dx>1e-9) t=Math.min(t,(w-cx)/dx);
-    if(dx<-1e-9) t=Math.min(t,(0-cx)/dx);
-    if(dy>1e-9) t=Math.min(t,(h-cy)/dy);
-    if(dy<-1e-9) t=Math.min(t,(0-cy)/dy);
-    return {x:cx+dx*t, y:cy+dy*t};
-  }
-  function cornerPoints(a0,a1){
-    // include square corners that lie between angles a0..a1
-    const corners=[{x:0,y:0},{x:w,y:0},{x:w,y:h},{x:0,y:h}];
-    const out=[];
-    for(const pt of corners){
-      let a=Math.atan2(pt.y-cy,pt.x-cx);
-      // normalize relative to a0
-      let rel=a-a0; while(rel<0)rel+=Math.PI*2; while(rel>=Math.PI*2)rel-=Math.PI*2;
-      const span=a1-a0;
-      if(rel>=0 && rel<=span+1e-9) out.push({a:a0+rel,pt});
-    }
-    out.sort((u,v)=>u.a-v.a);
-    return out.map(o=>o.pt);
-  }
-
-  slices.forEach((s,si)=>{
-    const {p,a0,a1,mid}=s;
-    const p0=rayToSquare(a0), p1=rayToSquare(a1);
-    const corners=cornerPoints(a0,a1);
-    ctx.beginPath();
-    ctx.moveTo(cx,cy);
-    ctx.lineTo(p0.x,p0.y);
-    // sample along edges for smoother fill
-    for(const pt of corners) ctx.lineTo(pt.x,pt.y);
-    ctx.lineTo(p1.x,p1.y);
-    ctx.closePath();
-    const g=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.max(w,h)*0.7);
-    g.addColorStop(0,p.c+'ee');g.addColorStop(1,p.c);
-    ctx.fillStyle=g;ctx.fill();
-    ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=2;ctx.stroke();
-
-    // shape marker
-    const dist=Math.min(w,h)*0.28;
-    const ax=cx+Math.cos(mid)*dist, ay=cy+Math.sin(mid)*dist;
-    const rad=Math.max(20,Math.min(40,Math.sqrt(p.bet/sum)*90));
-    const shape=p.shape||SHAPES[si%SHAPES.length];
-    ctx.shadowColor=p.c;ctx.shadowBlur=14;
-    drawShape(ctx,shape,ax,ay,rad+2,'rgba(0,0,0,.35)',null);
-    ctx.shadowBlur=0;
-    drawShape(ctx,shape,ax,ay,rad,'#0c0e18','rgba(255,255,255,.6)');
-    ctx.font=(rad*0.85)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillStyle='#fff';ctx.fillText(p.a,ax,ay+1);
-
-    // bet label
-    ctx.font='bold 11px system-ui';
-    const label=p.bet.toFixed(1);
-    const tw=ctx.measureText(label).width+12;
-    const ly=ay+rad+6;
-    ctx.fillStyle='rgba(8,10,18,.88)';
-    ctx.beginPath();ctx.roundRect(ax-tw/2,ly,tw,18,9);ctx.fill();
-    ctx.fillStyle='#fff';ctx.fillText(label,ax,ly+9);
-  });
-
   // center hub
-  const hub=Math.min(w,h)*0.07;
+  const hub=Math.min(w,h)*0.08;
   ctx.beginPath();ctx.arc(cx,cy,hub,0,Math.PI*2);
   ctx.fillStyle='#0a0b12';ctx.fill();
-  ctx.strokeStyle='#4a5280';ctx.lineWidth=2;ctx.stroke();
+  ctx.strokeStyle='#5a6490';ctx.lineWidth=2.5;ctx.stroke();
+
+  // square frame
+  ctx.strokeStyle='rgba(90,100,150,.55)';
+  ctx.lineWidth=3;
+  ctx.strokeRect(3,3,w-6,h-6);
+}
+function shade(hex,pct){
+  try{
+    const n=hex.replace('#','');
+    const num=parseInt(n.length===3?n.split('').map(c=>c+c).join(''):n,16);
+    let r=(num>>16)+pct,g=(num>>8&255)+pct,b=(num&255)+pct;
+    r=Math.min(255,Math.max(0,r));g=Math.min(255,Math.max(0,g));b=Math.min(255,Math.max(0,b));
+    return '#'+(r<<16|g<<8|b).toString(16).padStart(6,'0');
+  }catch(e){return hex}
 }
 
 function render(){
