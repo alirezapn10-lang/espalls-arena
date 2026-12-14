@@ -3,494 +3,345 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#0a0c1a">
+<meta name="theme-color" content="#0b0d14">
 <title>Espalls Admin</title>
 <style>
-:root {
-  --bg: #07091a;
-  --card: #12162b;
-  --line: #2a3155;
-  --blue: #1a9fff;
-  --purple: #7b5cff;
-  --green: #2ee59d;
-  --text: #eef1ff;
-  --muted: #8b93b8;
-}
-* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-body {
-  background: radial-gradient(ellipse at 50% -10%, #2a1f5c 0%, #0a0c1a 55%);
-  color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  padding: 0 0 40px;
-  min-height: 100vh;
-}
-.app { max-width: 430px; margin: 0 auto; }
-
-.header {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 14px 16px 10px;
-  background: linear-gradient(180deg, #0a0c1acc 70%, transparent);
-  backdrop-filter: blur(12px);
-  position: sticky; top: 0; z-index: 40;
-}
-.header-left { display: flex; align-items: center; gap: 10px; }
-.back-btn {
-  width: 36px; height: 36px; border-radius: 12px;
-  background: #161b33; border: 1px solid var(--line);
-  display: grid; place-items: center; color: #fff; font-size: 18px; text-decoration: none;
-}
-.title { font-size: 17px; font-weight: 700; }
-.subtitle { font-size: 11px; color: var(--muted); }
-
-.admin-hero {
-  margin: 8px 14px 14px;
-  background: linear-gradient(135deg, #2a1f5c, #1a1440 60%, #12162b);
-  border: 1px solid #4a3a8a;
-  border-radius: 20px;
-  padding: 18px 16px;
-  display: flex; align-items: center; gap: 14px;
-  box-shadow: 0 8px 32px #7b5cff22;
-}
-.crown {
-  width: 52px; height: 52px; border-radius: 16px;
-  background: linear-gradient(145deg, #ffd24a, #ff9a1a);
-  display: grid; place-items: center; font-size: 28px;
-  box-shadow: 0 4px 16px #ffb40044;
-}
-.admin-hero h1 { font-size: 18px; font-weight: 800; }
-.admin-hero p { font-size: 12px; color: #c5b8ff; margin-top: 2px; }
-.online {
-  margin-left: auto;
-  background: #0d2a22; color: var(--green);
-  font-size: 11px; font-weight: 700;
-  padding: 6px 12px; border-radius: 20px;
-  border: 1px solid #1a4a3a;
-  display: flex; align-items: center; gap: 6px;
-}
-.online::before {
-  content: ""; width: 7px; height: 7px; background: var(--green);
-  border-radius: 50%; box-shadow: 0 0 8px var(--green);
-}
-
-.tabs {
-  display: flex; gap: 6px; margin: 0 14px 14px; overflow-x: auto;
-}
-.tab {
-  flex-shrink: 0; padding: 9px 16px; border-radius: 12px;
-  background: #12162b; border: 1px solid var(--line);
-  color: var(--muted); font-size: 13px; font-weight: 600;
-  cursor: pointer; display: flex; align-items: center; gap: 6px;
-}
-.tab.active {
-  background: linear-gradient(135deg, #5b4dff, #7b5cff);
-  color: #fff; border-color: transparent;
-  box-shadow: 0 4px 16px #7b5cff44;
-}
-
-.section { display: none; padding: 0 14px; }
-.section.active { display: block; }
-
-.card {
-  background: linear-gradient(145deg, #171c35, #10142a);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  padding: 16px;
-  margin-bottom: 12px;
-}
-.card h2 {
-  font-size: 14px; color: var(--muted); font-weight: 600;
-  margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
-}
-
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.stat {
-  background: #0b1022; border: 1px solid #2a3155;
-  border-radius: 14px; padding: 14px 12px;
-}
-.stat .label { font-size: 11px; color: var(--muted); }
-.stat .value { font-size: 20px; font-weight: 800; color: #3bb0ff; margin-top: 4px; }
-.stat .change { font-size: 11px; color: var(--green); margin-top: 3px; }
-
-.toggle-row {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 12px 0; border-bottom: 1px solid #1e2440;
-}
-.toggle-row:last-child { border-bottom: none; }
-.toggle-row span { font-size: 14px; }
-
-/* Toggle switch */
-.switch {
-  position: relative; width: 48px; height: 28px;
-}
-.switch input { opacity: 0; width: 0; height: 0; }
-.slider {
-  position: absolute; inset: 0; background: #2a3155;
-  border-radius: 28px; cursor: pointer; transition: .25s;
-}
-.slider::before {
-  content: ""; position: absolute; width: 22px; height: 22px;
-  left: 3px; top: 3px; background: #fff; border-radius: 50%;
-  transition: .25s;
-}
-.switch input:checked + .slider { background: linear-gradient(135deg, #2ee59d, #1abf7a); }
-.switch input:checked + .slider::before { transform: translateX(20px); }
-
-label.field { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 6px; }
-input[type="number"], input[type="text"], select {
-  width: 100%; height: 44px; padding: 0 12px;
-  background: #0b1022; border: 1px solid #2a3155;
-  border-radius: 12px; color: #fff; font-size: 15px; font-weight: 600;
-}
-
-.colors { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 8px; }
-.swatch {
-  height: 36px; border-radius: 10px; border: 2px solid transparent;
-  cursor: pointer;
-}
-.swatch.active { border-color: #fff; box-shadow: 0 0 10px #fff4; }
-
-.btn {
-  width: 100%; height: 48px; border: none; border-radius: 14px;
-  font-size: 14px; font-weight: 700; color: #fff; cursor: pointer;
-  margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 8px;
-}
-.btn-primary { background: linear-gradient(135deg, #1a9fff, #4d6fff); box-shadow: 0 4px 16px #1a9fff44; }
-.btn-danger { background: linear-gradient(135deg, #ff4b70, #c2184a); }
-.btn-warn { background: linear-gradient(135deg, #ff9a1a, #e67e00); }
-.btn-green { background: linear-gradient(135deg, #2ee59d, #1abf7a); }
-.btn-purple { background: linear-gradient(135deg, #7b5cff, #5b4dff); }
-.btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-
-.chip {
-  display: inline-flex; align-items: center; gap: 6px;
-  background: #0b1022; border: 1px solid #2a3155;
-  padding: 8px 12px; border-radius: 12px; font-size: 13px; font-weight: 600;
-}
-.chip b { color: #3bb0ff; }
-
-.log {
-  background: #0b1022; border-radius: 12px; padding: 12px;
-  font-size: 12px; color: #aeb5d5; max-height: 180px; overflow-y: auto;
-  white-space: pre-wrap; line-height: 1.5;
-}
-.note {
-  text-align: center; font-size: 11px; color: #5a6288;
-  margin: 16px 14px 8px; line-height: 1.4;
-}
-.version {
-  text-align: center; font-size: 11px; color: #4a5280; margin-top: 8px;
-}
+:root{--bg:#0b0d14;--card:#151922;--line:#2a3145;--blue:#3b82f6;--green:#22c55e;--red:#ef4444;--text:#f1f5f9;--muted:#94a3b8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;padding:12px;padding-bottom:40px;max-width:480px;margin:0 auto}
+h1{font-size:18px;font-weight:800;margin-bottom:4px}
+.sub{font-size:12px;color:var(--muted);margin-bottom:14px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}
+.tab{flex-shrink:0;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:12px;font-weight:700;cursor:pointer}
+.tab.on{background:#1e3a5f;border-color:#3b82f6;color:#93c5fd}
+.panel{display:none}.panel.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.card h3{font-size:11px;color:var(--muted);text-transform:uppercase;margin-bottom:10px;font-weight:700}
+.row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #1e2433;font-size:13px}
+.row:last-child{border-bottom:none}
+.stat{text-align:center;flex:1}
+.stat b{display:block;font-size:20px;font-weight:800;color:#60a5fa}
+.stat span{font-size:11px;color:var(--muted)}
+.stats{display:flex;gap:8px;margin-bottom:10px}
+input,select{width:100%;height:42px;border-radius:10px;border:1px solid var(--line);background:#0f1219;color:#fff;padding:0 12px;font-size:14px;margin:4px 0 8px}
+.btn{width:100%;height:44px;border:none;border-radius:12px;font-size:13px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(135deg,#3b82f6,#6366f1);margin-top:6px}
+.btn.sec{background:var(--card);border:1px solid var(--line)}
+.btn.green{background:linear-gradient(135deg,#16a34a,#22c55e)}
+.btn.red{background:linear-gradient(135deg,#dc2626,#ef4444)}
+.btn.sm{width:auto;height:34px;padding:0 12px;font-size:12px;margin:0}
+.badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:700}
+.badge.on{background:#14532d;color:#4ade80}.badge.off{background:#450a0a;color:#f87171}
+.badge.pend{background:#713f12;color:#fde047}
+.item{padding:10px 0;border-bottom:1px solid #1e2433;font-size:12px}
+.item:last-child{border-bottom:none}
+.item .t{font-weight:700;margin-bottom:2px}
+.item .m{color:var(--muted);font-size:11px}
+.toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#1e293b;border:1px solid #334155;padding:10px 16px;border-radius:10px;font-size:12px;font-weight:600;opacity:0;transition:.25s;z-index:50;white-space:nowrap}
+.toast.show{opacity:1}
+a.back{display:inline-block;margin-bottom:10px;color:#60a5fa;font-size:13px;text-decoration:none}
 </style>
 </head>
 <body>
-<div class="app">
-  <header class="header">
-    <div class="header-left">
-      <a class="back-btn" href="index.html">←</a>
-      <div>
-        <div class="title">Espalls Arena <span style="color:#1a9fff">✓</span></div>
-        <div class="subtitle">mini app · admin</div>
-      </div>
-    </div>
-  </header>
+<div class="toast" id="toast"></div>
+<a class="back" href="index.html">← Back to Arena</a>
+<h1>⚙ Admin Panel</h1>
+<p class="sub">Espalls Arena control center</p>
 
-  <div class="admin-hero">
-    <div class="crown">👑</div>
-    <div>
-      <h1>Admin Panel</h1>
-      <p>Welcome, Admin!</p>
-    </div>
-    <div class="online">Online</div>
+<div class="tabs">
+  <div class="tab on" data-t="overview">Overview</div>
+  <div class="tab" data-t="rounds">Rounds</div>
+  <div class="tab" data-t="withdraw">Withdraw</div>
+  <div class="tab" data-t="leaderboard">Leaderboard</div>
+  <div class="tab" data-t="event">Launch Event</div>
+  <div class="tab" data-t="users">Users</div>
+</div>
+
+<!-- OVERVIEW -->
+<div class="panel on" id="t-overview">
+  <div class="stats">
+    <div class="stat"><b id="oRounds">0</b><span>Rounds</span></div>
+    <div class="stat"><b id="oPlayers">0</b><span>Players</span></div>
+    <div class="stat"><b id="oPot">0</b><span>Live pot</span></div>
   </div>
-
-  <div class="tabs">
-    <div class="tab active" data-sec="overview">▦ Overview</div>
-    <div class="tab" data-sec="games">⚔ Games</div>
-    <div class="tab" data-sec="settings">⚙ Settings</div>
+  <div class="card">
+    <h3>Game status</h3>
+    <div class="row"><span>Arena</span><span id="oStatus" class="badge on">Active</span></div>
+    <div class="row"><span>Tax %</span><b id="oTax">5%</b></div>
+    <div class="row"><span>Bonus pot</span><b id="oBonus">0 TON</b></div>
   </div>
-
-  <!-- OVERVIEW -->
-  <div class="section active" id="sec-overview">
-    <div class="card">
-      <div class="grid2">
-        <div class="stat">
-          <div class="label">👥 Total Users</div>
-          <div class="value" id="totalUsers">12,480</div>
-          <div class="change">↑ 12%</div>
-        </div>
-        <div class="stat">
-          <div class="label">◆ Total Volume</div>
-          <div class="value" id="totalVol">245,780</div>
-          <div class="change">↑ 18%</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>🎯 Arena Rounds Control</h2>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-        <div class="chip">Current Round <b id="curRound">R1</b></div>
-        <div class="chip">Prize 🏆 <b id="curPrize">8.00 TON</b></div>
-      </div>
-      <div class="toggle-row">
-        <span>⭐ Bonus Game</span>
-        <label class="switch"><input type="checkbox" id="bonusOn" checked><span class="slider"></span></label>
-      </div>
-      <label class="field">Bonus Amount (TON)</label>
-      <input type="number" id="bonusAmt" value="5" min="0" step="0.5">
-    </div>
-
-    <div class="card">
-      <h2>▣ Withdrawals</h2>
-      <div class="toggle-row">
-        <span>Withdrawals Status</span>
-        <label class="switch"><input type="checkbox" id="wdOn"><span class="slider"></span></label>
-      </div>
-      <label class="field">Minimum Amount (TON)</label>
-      <input type="number" id="wdMin" value="1" min="0.1" step="0.1">
-    </div>
-
-    <div class="card">
-      <h2>🎮 Game Management</h2>
-      <div class="btn-row">
-        <button class="btn btn-danger" id="endRound">⏹ End Current Round</button>
-        <button class="btn btn-warn" id="cancelGame">↻ Cancel Game</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>⚡ Quick Actions</h2>
-      <div class="btn-row">
-        <button class="btn btn-green" id="addBonus">🎁 Add Bonus</button>
-        <button class="btn btn-purple" id="newTour">🏆 New Tournament</button>
-      </div>
-      <button class="btn btn-primary" id="nextRound" style="margin-top:8px">▶ Start Next Round</button>
-    </div>
+  <div class="card">
+    <h3>Quick actions</h3>
+    <button class="btn green" onclick="setEnabled(true)">▶ Enable Arena</button>
+    <button class="btn red" onclick="setEnabled(false)">⏸ Pause Arena</button>
   </div>
-
-  <!-- GAMES -->
-  <div class="section" id="sec-games">
-    <div class="card">
-      <h2>Live Round Snapshot</h2>
-      <div class="grid2">
-        <div class="stat"><div class="label">Players</div><div class="value" id="livePlayers">0</div></div>
-        <div class="stat"><div class="label">Pot</div><div class="value" id="livePot">0.00</div></div>
-      </div>
-      <div id="playerList" style="margin-top:12px;font-size:13px;color:var(--muted)"></div>
-    </div>
-    <div class="card">
-      <h2>Force Actions</h2>
-      <button class="btn btn-primary" id="forceBots">🤖 Spawn 3 Bots</button>
-      <button class="btn btn-warn" id="clearPlayers">🗑 Clear All Players</button>
-      <button class="btn btn-danger" id="resetDemo">💣 Reset All Demo Data</button>
-    </div>
+  <div class="card">
+    <h3>Settings</h3>
+    <label style="font-size:12px;color:var(--muted)">Tax %</label>
+    <input type="number" id="taxIn" value="5" min="0" max="50">
+    <label style="font-size:12px;color:var(--muted)">Tax-free threshold (TON)</label>
+    <input type="number" id="taxFreeIn" value="100">
+    <label style="font-size:12px;color:var(--muted)">Round bonus (TON)</label>
+    <input type="number" id="bonusIn" value="0" step="0.1">
+    <button class="btn" onclick="saveSettings()">Save settings</button>
   </div>
+</div>
 
-  <!-- SETTINGS -->
-  <div class="section" id="sec-settings">
-    <div class="card">
-      <h2>Arena Settings</h2>
-      <div class="toggle-row">
-        <span>Enable Arena</span>
-        <label class="switch"><input type="checkbox" id="gameEnabled" checked><span class="slider"></span></label>
-      </div>
-      <label class="field">House Tax %</label>
-      <input type="number" id="tax" value="5" min="0" max="30" step="0.5">
-      <label class="field">Tax-free threshold (TON)</label>
-      <input type="number" id="taxFree" value="100" min="0" step="1">
-      <label class="field">Orb Color</label>
-      <input type="text" id="orbColor" value="#1a9fff">
-      <div class="colors" id="colors"></div>
-      <button class="btn btn-primary" id="saveSettings">💾 Save Settings</button>
-    </div>
-    <div class="card">
-      <h2>Activity Log</h2>
-      <div class="log" id="log">No actions yet.</div>
-    </div>
+<!-- ROUNDS -->
+<div class="panel" id="t-rounds">
+  <div class="card">
+    <h3>Live round control</h3>
+    <div class="row"><span>Current round</span><b id="rNum">1</b></div>
+    <div class="row"><span>Players in pot</span><b id="rPlayers">0</b></div>
+    <div class="row"><span>Pot size</span><b id="rPot">0</b></div>
+    <button class="btn red" onclick="forceReset()">Force reset round</button>
   </div>
+</div>
 
-  <p class="note">This admin panel is a local browser demo only.<br>No server authentication. Never use for real funds.</p>
-  <p class="version">◆ Espalls Arena v3.0.0</p>
+<!-- WITHDRAW -->
+<div class="panel" id="t-withdraw">
+  <div class="card">
+    <h3>Pending withdraw requests</h3>
+    <p style="font-size:11px;color:var(--muted);margin-bottom:8px">With backend these would auto-pay. Now process manually.</p>
+    <div id="wdList"><p style="color:var(--muted);font-size:12px">No requests</p></div>
+  </div>
+  <div class="card">
+    <h3>Manual credit (deposit)</h3>
+    <label style="font-size:12px;color:var(--muted)">User ID</label>
+    <input id="creditId" placeholder="user id">
+    <label style="font-size:12px;color:var(--muted)">Amount TON</label>
+    <input id="creditAmt" type="number" value="10" step="0.1">
+    <button class="btn green" onclick="manualCredit()">Credit balance</button>
+  </div>
+</div>
+
+<!-- LEADERBOARD -->
+<div class="panel" id="t-leaderboard">
+  <div class="card">
+    <h3>Current month top 3</h3>
+    <div id="lbTop3"><p style="color:var(--muted);font-size:12px">No data</p></div>
+  </div>
+  <div class="card">
+    <h3>Full top 100</h3>
+    <div id="lbFull" style="max-height:320px;overflow-y:auto"></div>
+  </div>
+  <div class="card">
+    <h3>Month end winners (auto)</h3>
+    <p style="font-size:11px;color:var(--muted);margin-bottom:8px">When month ends, top 3 are stored here for admin review.</p>
+    <div id="lbWinners"><p style="color:var(--muted);font-size:12px">No closed month yet</p></div>
+    <button class="btn sec" onclick="closeMonth()">Close current month now (test)</button>
+  </div>
+</div>
+
+<!-- LAUNCH EVENT -->
+<div class="panel" id="t-event">
+  <div class="card">
+    <h3>20+ Plays Launch Event</h3>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:8px">
+      Players with 20+ arena rounds enter the list.
+      If ≥100 people: random 1 winner.
+      If &lt;100: notify admin only.
+    </p>
+    <div class="row"><span>Status</span><span id="evStatus" class="badge off">Inactive</span></div>
+    <div class="row"><span>Qualified (20+)</span><b id="evCount">0</b></div>
+    <button class="btn green" onclick="startEvent()">▶ Start / Enable Event</button>
+    <button class="btn red" onclick="stopEvent()">⏹ Stop Event</button>
+    <button class="btn" onclick="runLottery()">🎲 Run Lottery / Check</button>
+  </div>
+  <div class="card">
+    <h3>Qualified list (20+ plays)</h3>
+    <div id="evList"><p style="color:var(--muted);font-size:12px">Empty</p></div>
+  </div>
+  <div class="card">
+    <h3>Lottery result</h3>
+    <div id="evResult"><p style="color:var(--muted);font-size:12px">Not run yet</p></div>
+  </div>
+</div>
+
+<!-- USERS -->
+<div class="panel" id="t-users">
+  <div class="card">
+    <h3>Recent player activity (local)</h3>
+    <div id="userList"><p style="color:var(--muted);font-size:12px">From leaderboard data</p></div>
+  </div>
 </div>
 
 <script>
-const $ = id => document.getElementById(id);
-const pal = ['#ffffff','#1a9fff','#ff304f','#19d67b','#ffd21f','#a84dff','#ff7a18','#00d5d5','#ff35c8','#8ca3b8','#a6e22e','#7c4dff'];
+const $=id=>document.getElementById(id);
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2200)}
+function monthKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
 
-let cfg = JSON.parse(localStorage.getItem('espalls_admin') || '{}');
-let g = JSON.parse(localStorage.getItem('espalls_demo') || 'null') || { round: 1, players: [], balance: 125.4 };
+function getAdmin(){return JSON.parse(localStorage.getItem('espalls_admin')||'{}')}
+function setAdmin(o){localStorage.setItem('espalls_admin',JSON.stringify(o))}
+function getS(){return JSON.parse(localStorage.getItem('esp_v5')||'{}')}
+function getLB(){return JSON.parse(localStorage.getItem('esp_lb')||'{}')}
+function getEVT(){return JSON.parse(localStorage.getItem('esp_evt')||'{"active":false,"list":{},"winner":null,"notified":false}')}
+function setEVT(e){localStorage.setItem('esp_evt',JSON.stringify(e))}
+function getWD(){return JSON.parse(localStorage.getItem('esp_wd_reqs')||'[]')}
+function setWD(w){localStorage.setItem('esp_wd_reqs',JSON.stringify(w))}
+function getMonthWinners(){return JSON.parse(localStorage.getItem('esp_month_winners')||'[]')}
+function setMonthWinners(w){localStorage.setItem('esp_month_winners',JSON.stringify(w))}
 
-let selected = cfg.orbColor || '#1a9fff';
+document.querySelectorAll('.tab').forEach(t=>{
+  t.onclick=()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+    document.querySelectorAll('.panel').forEach(x=>x.classList.remove('on'));
+    t.classList.add('on');$('t-'+t.dataset.t).classList.add('on');
+    refresh();
+  };
+});
 
-function log(t) {
-  $('log').textContent = new Date().toLocaleTimeString() + ' · ' + t + '\n' + $('log').textContent;
+function setEnabled(v){
+  const a=getAdmin();a.gameEnabled=v;setAdmin(a);toast(v?'Arena enabled':'Arena paused');refresh();
 }
-
-function refresh() {
-  g = JSON.parse(localStorage.getItem('espalls_demo') || 'null') || g;
-  const pot = (g.players || []).reduce((a, p) => a + p.bet, 0);
-  const bonus = Number(cfg.bonus || 5);
-
-  $('curRound').textContent = 'R' + (g.round || 1);
-  $('curPrize').textContent = (pot + bonus).toFixed(2) + ' TON';
-  $('livePlayers').textContent = (g.players || []).length;
-  $('livePot').textContent = pot.toFixed(2);
-
-  const list = $('playerList');
-  if (!g.players || !g.players.length) {
-    list.innerHTML = '<p>No players in current round</p>';
-  } else {
-    list.innerHTML = g.players.map(p =>
-      `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #1e2440">
-        <span>${p.avatar} ${p.name}</span><b style="color:#3bb0ff">${p.bet.toFixed(2)} TON</b>
-      </div>`).join('');
+function saveSettings(){
+  const a=getAdmin();
+  a.tax=Number($('taxIn').value)||0;
+  a.taxFreeThreshold=Number($('taxFreeIn').value)||100;
+  a.bonus=Number($('bonusIn').value)||0;
+  setAdmin(a);toast('Settings saved');refresh();
+}
+function forceReset(){
+  const s=getS();s.players=[];s.deadline=null;
+  localStorage.setItem('esp_v5',JSON.stringify(s));
+  toast('Round reset');refresh();
+}
+function manualCredit(){
+  const id=$('creditId').value.trim();const amt=Number($('creditAmt').value);
+  if(!id||!amt)return toast('Fill id and amount');
+  // credit current local player if matches, else store pending credits
+  const s=getS();
+  if(s.userId===id||id==='you'||id===s.userName){
+    s.balance=(s.balance||0)+amt;
+    localStorage.setItem('esp_v5',JSON.stringify(s));
+    toast('Credited +'+amt+' to local player');
+  }else{
+    const credits=JSON.parse(localStorage.getItem('esp_credits')||'{}');
+    credits[id]=(credits[id]||0)+amt;
+    localStorage.setItem('esp_credits',JSON.stringify(credits));
+    toast('Credit queued for '+id);
   }
+  refresh();
+}
+function approveWd(i){
+  const w=getWD();if(!w[i])return;
+  w[i].status='paid';setWD(w);toast('Marked paid — send TON manually');refresh();
+}
+function rejectWd(i){
+  const w=getWD();if(!w[i])return;
+  w[i].status='rejected';setWD(w);toast('Rejected');refresh();
 }
 
-function pick(c) {
-  selected = c;
-  $('orbColor').value = c;
-  document.querySelectorAll('.swatch').forEach(e => e.classList.toggle('active', e.dataset.c === c));
+function closeMonth(){
+  const lb=getLB();const k=monthKey();
+  const map=lb[k]||{};
+  const sorted=Object.entries(map).map(([id,v])=>({id,...v})).sort((a,b)=>b.pts-a.pts).slice(0,3);
+  const winners=getMonthWinners();
+  winners.unshift({month:k,top:sorted,closedAt:Date.now()});
+  setMonthWinners(winners);
+  toast('Month closed — top 3 saved');refresh();
 }
 
-// color swatches
-pal.forEach(c => {
-  const b = document.createElement('button');
-  b.className = 'swatch';
-  b.style.background = c;
-  b.dataset.c = c;
-  b.onclick = () => pick(c);
-  $('colors').appendChild(b);
-});
-pick(selected);
+function startEvent(){
+  const e=getEVT();e.active=true;e.notified=false;setEVT(e);toast('Launch event ACTIVE');refresh();
+}
+function stopEvent(){
+  const e=getEVT();e.active=false;setEVT(e);toast('Event stopped');refresh();
+}
+function runLottery(){
+  const e=getEVT();
+  // qualify: played >= 20
+  const qualified=Object.values(e.list||{}).filter(p=>p.played>=20);
+  if(qualified.length===0){
+    e.result={type:'empty',msg:'No players with 20+ rounds yet',at:Date.now()};
+    setEVT(e);toast('No qualified players');refresh();return;
+  }
+  if(qualified.length<100){
+    e.result={type:'under100',count:qualified.length,list:qualified,msg:'Under 100 qualified — no lottery, notify admin',at:Date.now()};
+    e.notified=true;setEVT(e);toast(qualified.length+' qualified (<100) — check list');refresh();return;
+  }
+  // random winner among qualified (or among first 100 if more)
+  const pool=qualified.slice(0,100);
+  const winner=pool[Math.floor(Math.random()*pool.length)];
+  e.winner=winner;
+  e.result={type:'winner',winner,poolSize:pool.length,at:Date.now()};
+  e.notified=true;setEVT(e);
+  toast('Winner: '+winner.name);refresh();
+}
 
-// load cfg
-$('wdOn').checked = !!cfg.withdrawals;
-$('gameEnabled').checked = cfg.gameEnabled !== false;
-$('bonusOn').checked = cfg.bonusGame !== false;
-$('bonusAmt').value = cfg.bonus ?? 5;
-$('tax').value = cfg.tax ?? 5;
-$('taxFree').value = cfg.taxFreeThreshold ?? 100;
-$('wdMin').value = cfg.wdMin ?? 1;
-$('orbColor').value = selected;
+function refresh(){
+  const a=getAdmin(),s=getS(),lb=getLB(),ev=getEVT(),wd=getWD();
+  const k=monthKey();
+  const map=lb[k]||{};
+  const sorted=Object.entries(map).map(([id,v])=>({id,...v})).sort((x,y)=>y.pts-x.pts);
 
-// tabs
-document.querySelectorAll('.tab').forEach(t => {
-  t.onclick = () => {
-    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
-    document.querySelectorAll('.section').forEach(x => x.classList.remove('active'));
-    t.classList.add('active');
-    $('sec-' + t.dataset.sec).classList.add('active');
-  };
-});
+  $('oRounds').textContent=s.round||0;
+  $('oPlayers').textContent=(s.players||[]).length;
+  $('oPot').textContent=((s.players||[]).reduce((t,p)=>t+p.bet,0)).toFixed(1);
+  $('oStatus').textContent=a.gameEnabled===false?'Paused':'Active';
+  $('oStatus').className='badge '+(a.gameEnabled===false?'off':'on');
+  $('oTax').textContent=(a.tax??5)+'%';
+  $('oBonus').textContent=(a.bonus??0)+' TON';
+  $('taxIn').value=a.tax??5;$('taxFreeIn').value=a.taxFreeThreshold??100;$('bonusIn').value=a.bonus??0;
 
-$('saveSettings').onclick = () => {
-  cfg = {
-    withdrawals: $('wdOn').checked,
-    gameEnabled: $('gameEnabled').checked,
-    bonusGame: $('bonusOn').checked,
-    orbColor: selected,
-    bonus: +$('bonusAmt').value || 0,
-    tax: +$('tax').value || 0,
-    taxFreeThreshold: +$('taxFree').value || 0,
-    wdMin: +$('wdMin').value || 1
-  };
-  localStorage.setItem('espalls_admin', JSON.stringify(cfg));
-  log('Settings saved');
-  refresh();
-};
+  $('rNum').textContent=s.round||1;
+  $('rPlayers').textContent=(s.players||[]).length;
+  $('rPot').textContent=((s.players||[]).reduce((t,p)=>t+p.bet,0)).toFixed(2);
 
-$('endRound').onclick = () => {
-  g = JSON.parse(localStorage.getItem('espalls_demo') || 'null') || g;
-  let refunded = 0;
-  (g.players || []).forEach(p => {
-    refunded += p.bet;
-    if (p.id === 'you') g.balance += p.bet;
-  });
-  g.players = [];
-  g.deadline = null;
-  localStorage.setItem('espalls_demo', JSON.stringify(g));
-  log('Ended round · refunded ' + refunded.toFixed(2) + ' TON (demo)');
-  refresh();
-};
+  // withdraw
+  if(!wd.length)$('wdList').innerHTML='<p style="color:var(--muted);font-size:12px">No requests</p>';
+  else $('wdList').innerHTML=wd.slice(0,20).map((w,i)=>`
+    <div class="item">
+      <div class="t">${w.name||w.id} · ${w.amount} TON
+        <span class="badge ${w.status==='pending'?'pend':w.status==='paid'?'on':'off'}">${w.status}</span>
+      </div>
+      <div class="m">${w.id} · ${new Date(w.time).toLocaleString()}</div>
+      ${w.status==='pending'?`<button class="btn sm green" onclick="approveWd(${i})">Mark paid</button>
+        <button class="btn sm red" onclick="rejectWd(${i})">Reject</button>`:''}
+    </div>`).join('');
 
-$('cancelGame').onclick = () => {
-  g = JSON.parse(localStorage.getItem('espalls_demo') || 'null') || g;
-  g.players = [];
-  g.deadline = null;
-  localStorage.setItem('espalls_demo', JSON.stringify(g));
-  log('Game cancelled · players cleared');
-  refresh();
-};
+  // leaderboard top3
+  if(!sorted.length)$('lbTop3').innerHTML='<p style="color:var(--muted);font-size:12px">No data</p>';
+  else $('lbTop3').innerHTML=sorted.slice(0,3).map((p,i)=>`
+    <div class="row"><span>#${i+1} ${p.name}</span><b>${p.pts.toFixed(0)} pts · ${p.played} games</b></div>`).join('');
+  $('lbFull').innerHTML=sorted.slice(0,100).map((p,i)=>`
+    <div class="row"><span>#${i+1} ${p.name} <span style="color:var(--muted);font-size:11px">${p.id}</span></span>
+      <b>${p.pts.toFixed(0)} · ${p.wagered.toFixed(1)} wagered</b></div>`).join('')||'<p style="color:var(--muted);font-size:12px">Empty</p>';
 
-$('nextRound').onclick = () => {
-  g = JSON.parse(localStorage.getItem('espalls_demo') || 'null') || g;
-  g.round = (g.round || 1) + 1;
-  g.players = [];
-  g.deadline = null;
-  localStorage.setItem('espalls_demo', JSON.stringify(g));
-  log('Started round ' + g.round);
-  refresh();
-};
+  const mw=getMonthWinners();
+  if(!mw.length)$('lbWinners').innerHTML='<p style="color:var(--muted);font-size:12px">No closed month yet</p>';
+  else $('lbWinners').innerHTML=mw.slice(0,5).map(m=>`
+    <div class="item"><div class="t">${m.month}</div>
+      ${(m.top||[]).map((p,i)=>`<div class="m">#${i+1} ${p.name} (${p.id}) — ${p.pts.toFixed(0)} pts</div>`).join('')}
+    </div>`).join('');
 
-$('addBonus').onclick = () => {
-  const amt = +$('bonusAmt').value || 5;
-  cfg.bonus = amt;
-  cfg.bonusGame = true;
-  localStorage.setItem('espalls_admin', JSON.stringify(cfg));
-  $('bonusOn').checked = true;
-  log('Bonus set to +' + amt.toFixed(2) + ' TON');
-  refresh();
-};
+  // event
+  $('evStatus').textContent=ev.active?'Active':'Inactive';
+  $('evStatus').className='badge '+(ev.active?'on':'off');
+  const qual=Object.values(ev.list||{}).filter(p=>p.played>=20);
+  $('evCount').textContent=qual.length;
+  $('evList').innerHTML=qual.length?qual.map(p=>`
+    <div class="item"><div class="t">${p.name} · ${p.id}</div>
+      <div class="m">${p.played} rounds · ${p.wagered.toFixed(2)} total wagered</div></div>`).join(''):
+    '<p style="color:var(--muted);font-size:12px">No one with 20+ plays yet</p>';
 
-$('newTour').onclick = () => {
-  log('New tournament created (demo)');
-  alert('Tournament created in demo mode!');
-};
+  if(!ev.result)$('evResult').innerHTML='<p style="color:var(--muted);font-size:12px">Not run yet</p>';
+  else if(ev.result.type==='winner'){
+    const w=ev.result.winner;
+    $('evResult').innerHTML=`<div class="item"><div class="t">🏆 Winner: ${w.name}</div>
+      <div class="m">ID: ${w.id}<br>Played: ${w.played}<br>Wagered: ${w.wagered.toFixed(2)}<br>Pool: ${ev.result.poolSize}</div></div>`;
+  }else if(ev.result.type==='under100'){
+    $('evResult').innerHTML=`<div class="item"><div class="t">⚠️ Under 100 qualified</div>
+      <div class="m">${ev.result.count} players — lottery not run. Notify admin.</div></div>`;
+  }else{
+    $('evResult').innerHTML=`<div class="item"><div class="t">${ev.result.msg||'Empty'}</div></div>`;
+  }
 
-$('forceBots').onclick = () => {
-  g = JSON.parse(localStorage.getItem('espalls_demo') || 'null') || g;
-  const bots = [
-    {name:'Pinky', avatar:'🩷', color:'#ff4fc3'},
-    {name:'KingLeo', avatar:'🦁', color:'#ff9f1a'},
-    {name:'Shadow', avatar:'👤', color:'#9b59ff'}
-  ];
-  bots.forEach(b => {
-    if (g.players.some(p => p.name === b.name)) return;
-    g.players.push({
-      id: 'bot_' + b.name,
-      name: b.name,
-      avatar: b.avatar,
-      bet: +(2 + Math.random() * 10).toFixed(2),
-      color: b.color
-    });
-  });
-  if (g.players.length >= 2 && !g.deadline) g.deadline = Date.now() + 20000;
-  localStorage.setItem('espalls_demo', JSON.stringify(g));
-  log('Spawned bots');
-  refresh();
-};
-
-$('clearPlayers').onclick = () => {
-  g = JSON.parse(localStorage.getItem('espalls_demo') || 'null') || g;
-  g.players = [];
-  g.deadline = null;
-  localStorage.setItem('espalls_demo', JSON.stringify(g));
-  log('Players cleared');
-  refresh();
-};
-
-$('resetDemo').onclick = () => {
-  if (!confirm('Reset all demo data?')) return;
-  localStorage.removeItem('espalls_demo');
-  localStorage.removeItem('espalls_admin');
-  localStorage.removeItem('espalls_daily');
-  log('All demo data reset');
-  location.reload();
-};
-
-// live refresh
-setInterval(refresh, 2000);
+  // users from LB
+  $('userList').innerHTML=sorted.slice(0,30).map(p=>`
+    <div class="item"><div class="t">${p.name}</div>
+      <div class="m">${p.id} · ${p.played} rounds · ${p.wagered.toFixed(1)} wagered · ${p.pts.toFixed(0)} pts</div></div>`).join('')||
+    '<p style="color:var(--muted);font-size:12px">No users yet</p>';
+}
 refresh();
 </script>
 </body>
