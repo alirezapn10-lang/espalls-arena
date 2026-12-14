@@ -137,7 +137,7 @@ body{padding-bottom:calc(74px + env(safe-area-inset-bottom));
       <div class="av" id="wAv">🦊</div>
       <h2 id="wName">Winner</h2>
       <p>won this round</p>
-      <div class="amt" id="wAmt">0.00 TON</div>
+      <div class="amt" id="wAmt">0.00 PTS</div>
       <div class="mul" id="wMul">1.00x</div>
       <button class="btn" onclick="closeWin()">Continue</button>
     </div>
@@ -188,7 +188,7 @@ body{padding-bottom:calc(74px + env(safe-area-inset-bottom));
 
   <div class="page" id="p-wallet">
     <div class="pt">▣ Wallet</div>
-    <div class="card" style="text-align:center"><h3>Your Balance</h3><div class="big" id="wBal">0.00 TON</div></div>
+    <div class="card" style="text-align:center"><h3>Your Balance</h3><div class="big" id="wBal">0.00 PTS</div></div>
     <div class="card">
       <h3>Deposit</h3>
       <p style="font-size:12px;color:var(--muted);margin-bottom:8px">Get a short memo, send TON with that comment.</p>
@@ -257,7 +257,7 @@ function monthLabel(){return new Date().toLocaleString('en',{month:'long',year:'
 
 // reset corrupted huge balances from old demos
 let S=JSON.parse(localStorage.getItem('esp_v7')||'null');
-if(!S||S.balance>1e6){
+if(!S || !Number.isFinite(Number(S.balance)) || Number(S.balance)<0){
   S={balance:0,round:1,players:[],deadline:null,history:[],wins:0,played:0,best:0,wagered:0,
      txs:[],linkedAddress:'',depMemo:'',userId:'u_'+Math.random().toString(36).slice(2,8),userName:'YOU'};
 }
@@ -319,101 +319,81 @@ function draw(){
   const c=$('field'),r=c.getBoundingClientRect();if(r.width<20)return;
   const d=Math.min(devicePixelRatio||1,2.5);c.width=r.width*d;c.height=r.height*d;
   const ctx=c.getContext('2d');ctx.setTransform(d,0,0,d,0,0);
-  const w=r.width,h=r.height,cx=w/2,cy=h/2;
-  ctx.fillStyle='#0c0e18';ctx.fillRect(0,0,w,h);
-
+  const w=r.width,h=r.height;
+  ctx.clearRect(0,0,w,h);
+  ctx.save();
+  ctx.beginPath();ctx.roundRect(0,0,w,h,18);ctx.clip();
+  const bg=ctx.createLinearGradient(0,0,w,h);
+  bg.addColorStop(0,'#111a35');bg.addColorStop(1,'#080d1b');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
   if(!S.players.length){
-    ctx.fillStyle='#12151f';ctx.fillRect(0,0,w,h);
-    ctx.strokeStyle='#2a3148';ctx.lineWidth=2;ctx.strokeRect(8,8,w-16,h-16);
-    return;
+    ctx.fillStyle='rgba(255,255,255,.035)';ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=2;ctx.strokeRect(8,8,w-16,h-16);
+    ctx.restore();return;
   }
-
-  const sum=total();
-  // Build angles for each player (full 2pi)
-  let ang=-Math.PI/2;
-  const slices=[];
-  S.players.forEach((p,idx)=>{
-    const slice=(p.bet/sum)*Math.PI*2;
-    slices.push({p,idx,a0:ang,a1:ang+slice,mid:ang+slice/2});
-    ang+=slice;
-  });
-
-  // For each slice, fill polygon: center + edge points along arc projected to SQUARE bounds
-  function rayToSquare(angle){
-    // ray from center; hit square boundary
-    const dx=Math.cos(angle), dy=Math.sin(angle);
+  const sum=Math.max(0.000001,total());
+  const colors=S.players.map((p,i)=>p.c||['#2c9be8','#27d4a0','#ec4aa4','#ffb43d','#8764f5','#23c5cf'][i%6]);
+  // The reference uses large, clean color territories separated by straight diagonal edges.
+  // Wedges are projected to the rectangular arena boundary and weighted by each player's stake.
+  const cx=w/2,cy=h/2;
+  const ray=(a)=>{
+    const dx=Math.cos(a),dy=Math.sin(a);
     let t=Infinity;
-    if(dx>1e-9) t=Math.min(t,(w-cx)/dx);
-    if(dx<-1e-9) t=Math.min(t,(0-cx)/dx);
-    if(dy>1e-9) t=Math.min(t,(h-cy)/dy);
-    if(dy<-1e-9) t=Math.min(t,(0-cy)/dy);
-    return {x:cx+dx*t, y:cy+dy*t};
-  }
-  function cornerPoints(a0,a1){
-    // include square corners that lie between angles a0..a1
-    const corners=[{x:0,y:0},{x:w,y:0},{x:w,y:h},{x:0,y:h}];
-    const out=[];
-    for(const pt of corners){
-      let a=Math.atan2(pt.y-cy,pt.x-cx);
-      // normalize relative to a0
-      let rel=a-a0; while(rel<0)rel+=Math.PI*2; while(rel>=Math.PI*2)rel-=Math.PI*2;
-      const span=a1-a0;
-      if(rel>=0 && rel<=span+1e-9) out.push({a:a0+rel,pt});
-    }
-    out.sort((u,v)=>u.a-v.a);
-    return out.map(o=>o.pt);
-  }
-
-  slices.forEach((s,si)=>{
-    const {p,a0,a1,mid}=s;
-    const p0=rayToSquare(a0), p1=rayToSquare(a1);
-    const corners=cornerPoints(a0,a1);
-    ctx.beginPath();
-    ctx.moveTo(cx,cy);
-    ctx.lineTo(p0.x,p0.y);
-    // sample along edges for smoother fill
-    for(const pt of corners) ctx.lineTo(pt.x,pt.y);
-    ctx.lineTo(p1.x,p1.y);
-    ctx.closePath();
-    const g=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.max(w,h)*0.7);
-    g.addColorStop(0,p.c+'ee');g.addColorStop(1,p.c);
-    ctx.fillStyle=g;ctx.fill();
-    ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=2;ctx.stroke();
-
-    // shape marker
-    const dist=Math.min(w,h)*0.28;
-    const ax=cx+Math.cos(mid)*dist, ay=cy+Math.sin(mid)*dist;
-    const rad=Math.max(20,Math.min(40,Math.sqrt(p.bet/sum)*90));
-    const shape=p.shape||SHAPES[si%SHAPES.length];
-    ctx.shadowColor=p.c;ctx.shadowBlur=14;
-    drawShape(ctx,shape,ax,ay,rad+2,'rgba(0,0,0,.35)',null);
-    ctx.shadowBlur=0;
-    drawShape(ctx,shape,ax,ay,rad,'#0c0e18','rgba(255,255,255,.6)');
-    ctx.font=(rad*0.85)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillStyle='#fff';ctx.fillText(p.a,ax,ay+1);
-
-    // bet label
-    ctx.font='bold 11px system-ui';
-    const label=p.bet.toFixed(1);
-    const tw=ctx.measureText(label).width+12;
-    const ly=ay+rad+6;
-    ctx.fillStyle='rgba(8,10,18,.88)';
-    ctx.beginPath();ctx.roundRect(ax-tw/2,ly,tw,18,9);ctx.fill();
-    ctx.fillStyle='#fff';ctx.fillText(label,ax,ly+9);
+    if(dx>1e-8)t=Math.min(t,(w)/dx);
+    if(dx< -1e-8)t=Math.min(t,0/dx);
+    if(dy>1e-8)t=Math.min(t,(h)/dy);
+    if(dy< -1e-8)t=Math.min(t,0/dy);
+    return {x:cx+dx*t,y:cy+dy*t};
+  };
+  const corners=[{x:0,y:0},{x:w,y:0},{x:w,y:h},{x:0,y:h}];
+  let angle=-Math.PI/2;
+  const slices=[];
+  S.players.forEach((p,i)=>{
+    const span=(Math.max(0,p.bet)/sum)*Math.PI*2;
+    slices.push({p,i,a0:angle,a1:angle+span,mid:angle+span/2});
+    angle+=span;
   });
-
-  // center hub
-  const hub=Math.min(w,h)*0.07;
-  ctx.beginPath();ctx.arc(cx,cy,hub,0,Math.PI*2);
-  ctx.fillStyle='#0a0b12';ctx.fill();
-  ctx.strokeStyle='#4a5280';ctx.lineWidth=2;ctx.stroke();
+  slices.forEach((s)=>{
+    const p0=ray(s.a0),p1=ray(s.a1),inside=[];
+    for(const q of corners){
+      let a=Math.atan2(q.y-cy,q.x-cx),rel=(a-s.a0+Math.PI*4)%(Math.PI*2);
+      if(rel<=s.a1-s.a0+1e-6)inside.push({a:rel,q});
+    }
+    inside.sort((a,b)=>a.a-b.a);
+    const col=colors[s.i],g=ctx.createLinearGradient(0,0,w,h);
+    g.addColorStop(0,col);g.addColorStop(1,col+'cc');
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(p0.x,p0.y);
+    inside.forEach(v=>ctx.lineTo(v.q.x,v.q.y));ctx.lineTo(p1.x,p1.y);ctx.closePath();
+    ctx.fillStyle=g;ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.36)';ctx.lineWidth=2;ctx.stroke();
+    // Large circular player marker, like the video reference.
+    const dist=Math.min(w,h)*0.31;
+    const ax=Math.max(38,Math.min(w-38,cx+Math.cos(s.mid)*dist));
+    const ay=Math.max(42,Math.min(h-42,cy+Math.sin(s.mid)*dist));
+    const rad=Math.max(25,Math.min(49,Math.sqrt(Math.max(.02,p.bet/sum))*66));
+    ctx.save();ctx.shadowColor='rgba(0,0,0,.4)';ctx.shadowBlur=14;
+    ctx.beginPath();ctx.arc(ax,ay,rad,0,Math.PI*2);ctx.fillStyle='rgba(5,10,25,.22)';ctx.fill();
+    ctx.shadowBlur=0;ctx.lineWidth=3;ctx.strokeStyle='rgba(255,255,255,.78)';ctx.stroke();
+    const av=ctx.createLinearGradient(ax-rad,ay-rad,ax+rad,ay+rad);
+    av.addColorStop(0,'#a8c7ff');av.addColorStop(1,'#6248e8');
+    ctx.beginPath();ctx.arc(ax,ay,rad-3,0,Math.PI*2);ctx.fillStyle=av;ctx.fill();
+    ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font=`700 ${Math.max(16,rad*.72)}px system-ui`;ctx.fillText(String(p.a||'•').slice(0,3),ax,ay);
+    ctx.font='700 11px system-ui';const label=`${Number(p.bet).toFixed(2)} PTS`;
+    const tw=ctx.measureText(label).width+16;
+    ctx.fillStyle='rgba(5,9,20,.78)';ctx.beginPath();ctx.roundRect(ax-tw/2,ay+rad+7,tw,21,10);ctx.fill();
+    ctx.fillStyle='#fff';ctx.fillText(label,ax,ay+rad+17);
+    ctx.restore();
+  });
+  // subtle border and highlight
+  ctx.strokeStyle='rgba(255,255,255,.22)';ctx.lineWidth=2;ctx.strokeRect(1,1,w-2,h-2);
+  ctx.restore();
 }
-
 function render(){
   const t=total();
   $('pot').textContent=t.toFixed(2);
   $('topBal').textContent=Number(S.balance||0).toFixed(2);
-  $('wBal').textContent=Number(S.balance||0).toFixed(2)+' TON';
+  $('wBal').textContent=Number(S.balance||0).toFixed(2)+' PTS';
   $('pc').textContent=S.players.length;$('rnd').textContent=S.round;$('gid').textContent=1000+S.round;
   $('waitMsg').classList.toggle('hide',S.players.length>0);
   $('plist').innerHTML=S.players.map((p,i)=>`<div class="pchip"><div class="av">${p.a}</div>${p.n}<span class="amt">${p.bet}</span></div>`).join('');
@@ -456,7 +436,7 @@ function join(){
     S.players.push({id:me,n:S.userName,a:'🦊',bet:betVal,c:'#4f8cff',shape});
   }
   if(S.players.length>=2&&!S.deadline)S.deadline=Date.now()+18000;
-  render();toast('Joined '+betVal+' TON');maybeBots();
+  render();toast('Joined '+betVal+' PTS');maybeBots();
 }
 
 function startSpin(){
@@ -494,15 +474,24 @@ function finish(){
   let ang=Math.atan2(orb.y-50,orb.x-50)+Math.PI/2;if(ang<0)ang+=Math.PI*2;
   const sum=total();let acc=0,w=S.players[S.players.length-1];
   for(const p of S.players){acc+=(p.bet/sum)*Math.PI*2;if(ang<=acc){w=p;break}}
-  const pot=total(),tax=pot>=(settings().taxFreeThreshold??100)?0:pot*(settings().tax??5)/100;
-  const bonus=Number(settings().bonus??0),win=pot-tax+bonus,mul=w.bet>0?win/w.bet:1;
+  const pot=total();
+  if(!Number.isFinite(pot)||pot<=0||!w){spinning=false;S.players=[];S.deadline=null;render();return toast('Round cancelled: invalid pot');}
+  const cfg=settings();
+  const taxRate=Math.min(5,Math.max(0,Number(cfg.tax??5)||0));
+  const freeAt=Math.max(0,Number(cfg.taxFreeThreshold??100)||0);
+  const tax=pot>=freeAt?0:pot*taxRate/100;
+  // Demo bonus is explicitly capped at the size of this round's pot.
+  const requestedBonus=Math.max(0,Number(cfg.bonus??0)||0);
+  const bonus=Math.min(requestedBonus,pot);
+  const win=Math.max(0,pot-tax+bonus);
+  const mul=w.bet>0?win/w.bet:1;
   S.played++;
   S.players.forEach(p=>{addLBPoints(p.id==='you'?S.userId:p.id,p.n,p.id===w.id?win:p.bet*0.1,p.bet)});
   if(w.id===me){S.balance+=win;S.wins++;if(win>S.best)S.best=win}
   S.history.unshift({r:S.round,n:w.n,a:w.a,you:w.id===me,amt:w.id===me?win:0,mul});
   if(S.history.length>25)S.history.pop();
   $('wAv').textContent=w.a;$('wName').textContent=w.n+(w.id===me?' (You)':'');
-  $('wAmt').textContent=win.toFixed(2)+' TON';$('wMul').textContent=mul.toFixed(2)+'x';
+  $('wAmt').textContent=win.toFixed(2)+' PTS';$('wMul').textContent=mul.toFixed(2)+'x';
   $('winOverlay').classList.add('show');
   S.players=[];S.deadline=null;S.round++;spinning=false;
   $('cursor').classList.remove('show');$('join').disabled=false;render();
@@ -553,7 +542,7 @@ async function checkDeposit(){
   toast('Checking…');
   const d=await api('/api/deposit/sync',{method:'POST',body:JSON.stringify({userId:S.userId})});
   if(!d){toast('Backend offline');return}
-  if(d.credited>0){S.balance=d.balance;save();render();toast('+'+d.credited.toFixed(4)+' TON')}
+  if(d.credited>0){S.balance=d.balance;save();render();toast('+'+d.credited.toFixed(4)+' PTS')}
   else toast('Not found — wait 30s, memo must be '+S.depMemo);
 }
 async function reqWd(){
